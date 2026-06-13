@@ -84,7 +84,9 @@
       "Bash(./gradlew :core:profiling:compileDebugKotlin)",
       "Bash(adb logcat:*)",
       "Bash(./gradlew :feature:children:testDebugUnitTest --tests \"com.learn.app.feature.children.ChildrenViewModelTest\" 2>&1)",
-      "Bash(./gradlew :feature:children:testDebugUnitTest --tests \"com.learn.app.feature.children.ChildrenViewModelTest\")"
+      "Bash(./gradlew :feature:children:testDebugUnitTest --tests \"com.learn.app.feature.children.ChildrenViewModelTest\")",
+      "Bash(git rm *)",
+      "Bash(./gradlew :app:assembleDebug :app:assembleRelease)"
     ]
   }
 }
