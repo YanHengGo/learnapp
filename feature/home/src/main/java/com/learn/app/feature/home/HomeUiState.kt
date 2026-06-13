@@ -9,6 +9,7 @@ data class HomeUiState(
     val showLogoutConfirm: Boolean = false,
     val selectedTab: HomeTab = HomeTab.DAILY,
     val errorMessage: String? = null,
+    val activeTaskCount: Int = 0,
 )
 
 enum class HomeTab { DAILY, TASKS, SUMMARY }

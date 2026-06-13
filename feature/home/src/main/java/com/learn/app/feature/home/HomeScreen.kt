@@ -1,6 +1,8 @@
 package com.learn.app.feature.home
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,7 +15,13 @@ import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.Assignment
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Badge
+import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -22,12 +30,13 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -79,6 +88,7 @@ fun HomeScreen(
         uiState = uiState,
         childId = childId,
         selectedTab = selectedTab,
+        activeTaskCount = uiState.activeTaskCount,
         onShowSwitcher = viewModel::onShowSwitcher,
         onShowLogoutConfirm = viewModel::onShowLogoutConfirm,
         onTabDailyClick = {
@@ -150,6 +160,7 @@ internal fun HomeContent(
     uiState: HomeUiState,
     childId: String,
     selectedTab: HomeTab,
+    activeTaskCount: Int = 0,
     onShowSwitcher: () -> Unit,
     onShowLogoutConfirm: () -> Unit,
     onTabDailyClick: () -> Unit,
@@ -175,20 +186,22 @@ internal fun HomeContent(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            CenterAlignedTopAppBar(
                 title = {
                     TextButton(onClick = onShowSwitcher) {
                         Text(text = uiState.selectedChildName.ifBlank { "..." })
                         Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "子どもを切り替え")
                     }
                 },
-                actions = {
+                navigationIcon = {
                     IconButton(
                         onClick = onShowLogoutConfirm,
                         modifier = Modifier.testTag("logoutButton"),
                     ) {
                         Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "ログアウト")
                     }
+                },
+                actions = {
                     IconButton(onClick = { menuExpanded = true }) {
                         Icon(Icons.Filled.MoreVert, contentDescription = "メニュー")
                     }
@@ -210,22 +223,65 @@ internal fun HomeContent(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             NavigationBar {
+                val dailySelected = selectedTab == HomeTab.DAILY
+                val tasksSelected = selectedTab == HomeTab.TASKS
+                val summarySelected = selectedTab == HomeTab.SUMMARY
+
+                val dailyTint by animateColorAsState(
+                    if (dailySelected) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+                    animationSpec = tween(300), label = "dailyTint",
+                )
+                val tasksTint by animateColorAsState(
+                    if (tasksSelected) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+                    animationSpec = tween(300), label = "tasksTint",
+                )
+                val summaryTint by animateColorAsState(
+                    if (summarySelected) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+                    animationSpec = tween(300), label = "summaryTint",
+                )
+
                 NavigationBarItem(
-                    selected = selectedTab == HomeTab.DAILY,
+                    selected = dailySelected,
                     onClick = onTabDailyClick,
-                    icon = { Icon(Icons.Filled.CalendarMonth, contentDescription = null) },
+                    icon = {
+                        Icon(
+                            imageVector = if (dailySelected) Icons.Filled.CalendarMonth else Icons.Outlined.CalendarMonth,
+                            contentDescription = null,
+                            tint = dailyTint,
+                        )
+                    },
                     label = { Text("日々") },
                 )
                 NavigationBarItem(
-                    selected = selectedTab == HomeTab.TASKS,
+                    selected = tasksSelected,
                     onClick = onTabTasksClick,
-                    icon = { Icon(Icons.Filled.Assignment, contentDescription = null) },
+                    icon = {
+                        BadgedBox(
+                            badge = {
+                                if (activeTaskCount > 0) {
+                                    Badge { Text(activeTaskCount.toString()) }
+                                }
+                            },
+                        ) {
+                            Icon(
+                                imageVector = if (tasksSelected) Icons.Filled.Assignment else Icons.Outlined.Assignment,
+                                contentDescription = null,
+                                tint = tasksTint,
+                            )
+                        }
+                    },
                     label = { Text("タスク") },
                 )
                 NavigationBarItem(
-                    selected = selectedTab == HomeTab.SUMMARY,
+                    selected = summarySelected,
                     onClick = onTabSummaryClick,
-                    icon = { Icon(Icons.Filled.BarChart, contentDescription = null) },
+                    icon = {
+                        Icon(
+                            imageVector = if (summarySelected) Icons.Filled.BarChart else Icons.Outlined.BarChart,
+                            contentDescription = null,
+                            tint = summaryTint,
+                        )
+                    },
                     label = { Text("集計") },
                 )
             }

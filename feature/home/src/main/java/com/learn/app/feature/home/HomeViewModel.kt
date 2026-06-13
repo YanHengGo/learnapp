@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.learn.app.core.common.toErrorMessage
 import com.learn.app.core.domain.usecase.GetChildrenUseCase
+import com.learn.app.core.domain.usecase.GetTasksUseCase
 import com.learn.app.core.domain.usecase.LogoutUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,6 +19,7 @@ import javax.inject.Inject
 class HomeViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val getChildrenUseCase: GetChildrenUseCase,
+    private val getTasksUseCase: GetTasksUseCase,
     private val logoutUseCase: LogoutUseCase,
 ) : ViewModel() {
 
@@ -28,6 +30,7 @@ class HomeViewModel @Inject constructor(
 
     init {
         loadChildren()
+        loadActiveTaskCount()
     }
 
     private fun loadChildren() {
@@ -44,6 +47,15 @@ class HomeViewModel @Inject constructor(
                 }
                 .onFailure { throwable ->
                     _uiState.update { it.copy(errorMessage = throwable.toErrorMessage("データの取得に失敗しました")) }
+                }
+        }
+    }
+
+    private fun loadActiveTaskCount() {
+        viewModelScope.launch {
+            getTasksUseCase(childId)
+                .onSuccess { tasks ->
+                    _uiState.update { it.copy(activeTaskCount = tasks.count { !it.isArchived }) }
                 }
         }
     }
